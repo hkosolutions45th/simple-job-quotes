@@ -1,6 +1,6 @@
 {
   "appId": "app.lovable.simplejobquotes",
   "appName": "InstaQuote Pro",
-  "webDir": "dist",
+  "webDir": ".output/public",
   "bundledWebRuntime": false
 }

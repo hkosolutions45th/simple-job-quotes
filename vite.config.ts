@@ -24,5 +24,12 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    // Capacitor loads the app from the local filesystem, so it needs a static HTML
+    // shell instead of an SSR response. SPA mode prerenders that shell; writing it to
+    // "/index" lands it at .output/public/index.html — capacitor.config.json's webDir.
+    spa: {
+      enabled: true,
+      prerender: { outputPath: "/index" },
+    },
   },
 });

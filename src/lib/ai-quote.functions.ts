@@ -43,7 +43,7 @@ export type AiQuoteResult = {
 export const quoteNotesSchema = Input;
 
 export const generateQuoteItems = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => Input.parse(input))
+  .validator((input: unknown) => Input.parse(input))
   .handler(async ({ data }): Promise<AiQuoteResult> => runQuoteAi(data.notes));
 
 /** Shared AI call; used by the server function (web) and the native HTTP route. */
