@@ -103,14 +103,43 @@ function AuthPage() {
         url: "instaquote.hkosolutions.ca",
         title: "InstaQuote Pro",
       });
-    } catch {
-      // User dismissed the prompt or saving failed — sign-in continues regardless.
+    } catch (err) {
+      // Never block sign-in on this, but surface the reason: a silent catch here
+      // hides entitlement/associated-domain failures behind "user dismissed it".
+      console.warn("Keychain save prompt failed", err);
     }
   };
 
-  // Quick-fill for email sign-in: restores the remembered email and opens the
-  // password field so the device/Keychain can suggest the saved password.
-  const useSavedPassword = () => {
+  // On native iOS ask the OS for the credential directly (Face ID / Touch ID sheet):
+  // the QuickType bar matches by page origin, so a credential saved for the hosted
+  // domain is never offered against this webview's localhost origin. Everywhere else
+  // — and when the sheet is cancelled — fall back to quick-filling the remembered
+  // email and opening the password field so the device can suggest it.
+  const useSavedPassword = async () => {
+    if (Capacitor.getPlatform() === "ios") {
+      let credential: { username?: string; password?: string } | undefined;
+      try {
+        credential = await SavePassword.readPassword();
+      } catch (err) {
+        // Cancelling the system sheet rejects too, so stay quiet unless debugging.
+        console.warn("Saved password lookup failed or was cancelled", err);
+      }
+      const keychainEmail = credential?.username?.trim();
+      const keychainPassword = credential?.password;
+      if (keychainEmail && keychainPassword) {
+        setEmail(keychainEmail);
+        setPassword(keychainPassword);
+        setBusy(true);
+        const { error } = await supabase.auth.signInWithPassword({
+          email: keychainEmail,
+          password: keychainPassword,
+        });
+        setBusy(false);
+        if (error) toast.error(error.message || "That saved password didn't work. Try typing it instead.");
+        else writeDeviceText("instaquote:lastSignInEmail", keychainEmail);
+        return;
+      }
+    }
     if (savedEmail) setEmail(savedEmail.trim());
     passwordRef.current?.focus();
   };
@@ -242,8 +271,8 @@ function AuthPage() {
               <span className="h-px flex-1 bg-line" />
             </div>
 
-            {mode === "signin" && savedEmail && (
-              <Button type="button" variant="ghost" onClick={useSavedPassword}
+            {mode === "signin" && (savedEmail || Capacitor.getPlatform() === "ios") && (
+              <Button type="button" variant="ghost" onClick={() => void useSavedPassword()}
                 className="mb-4 min-h-12 w-full rounded-xl border border-dashed border-clay/50 bg-clay/10 px-4 text-sm font-semibold text-ink hover:bg-clay/20 hover:text-ink active:translate-y-0.5">
                 <KeyRound className="size-4 text-claydeep" /> Use saved password
               </Button>

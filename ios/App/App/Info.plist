@@ -66,6 +66,21 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.lovable.simplejobquotes</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>instaquote</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCameraUsageDescription</key>
+<string>Used to take photos of your business logo and job site notes for quotes.</string>
+<key>NSPhotoLibraryUsageDescription</key>
+<string>Used to choose your business logo and job site photos from your library for quotes.</string>
 	<key>NSMicrophoneUsageDescription</key>
 <string>Insta Quote uses the microphone so you can dictate job notes on site instead of typing them.</string>
 <key>NSSpeechRecognitionUsageDescription</key>
