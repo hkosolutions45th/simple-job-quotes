@@ -1,0 +1,149 @@
+diff --git a/node_modules/@capacitor-community/speech-recognition/Package.swift b/node_modules/@capacitor-community/speech-recognition/Package.swift
+new file mode 100644
+index 0000000..eb99040
+--- /dev/null
++++ b/node_modules/@capacitor-community/speech-recognition/Package.swift
+@@ -0,0 +1,30 @@
++// swift-tools-version: 5.9
++import PackageDescription
++
++// Added locally via patch-package: the published plugin ships only a podspec, so an
++// SPM-based Capacitor project silently omits it and every JS call rejects at runtime.
++// The target is Swift-only; Plugin.m/Plugin.h are excluded because SPM cannot mix
++// Objective-C and Swift in one target, and CAPBridgedPlugin in Plugin.swift replaces
++// the registration the CAP_PLUGIN macro used to provide.
++let package = Package(
++    name: "CapacitorCommunitySpeechRecognition",
++    platforms: [.iOS(.v15)],
++    products: [
++        .library(
++            name: "CapacitorCommunitySpeechRecognition",
++            targets: ["SpeechRecognitionPlugin"])
++    ],
++    dependencies: [
++        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", from: "8.0.0")
++    ],
++    targets: [
++        .target(
++            name: "SpeechRecognitionPlugin",
++            dependencies: [
++                .product(name: "Capacitor", package: "capacitor-swift-pm"),
++                .product(name: "Cordova", package: "capacitor-swift-pm")
++            ],
++            path: "ios/Plugin",
++            exclude: ["Plugin.m", "Plugin.h", "Info.plist"])
++    ]
++)
+diff --git a/node_modules/@capacitor-community/speech-recognition/ios/Plugin/Plugin.swift b/node_modules/@capacitor-community/speech-recognition/ios/Plugin/Plugin.swift
+index 5d1b35b..df2839c 100644
+--- a/node_modules/@capacitor-community/speech-recognition/ios/Plugin/Plugin.swift
++++ b/node_modules/@capacitor-community/speech-recognition/ios/Plugin/Plugin.swift
+@@ -1,9 +1,28 @@
+ import Foundation
+ import Capacitor
+ import Speech
++import AVFoundation
+ 
+ @objc(SpeechRecognition)
+-public class SpeechRecognition: CAPPlugin {
++public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
++
++    // Registration previously came from the Objective-C CAP_PLUGIN macro in Plugin.m,
++    // which a Swift-only SPM target cannot compile. Declaring the bridge here lets the
++    // plugin build under Swift Package Manager with the same JS-facing surface.
++    public let identifier = "SpeechRecognition"
++    public let jsName = "SpeechRecognition"
++    public let pluginMethods: [CAPPluginMethod] = [
++        CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "getSupportedLanguages", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "hasPermission", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "isListening", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "requestPermission", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "checkPermissions", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "requestPermissions", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "removeAllListeners", returnType: CAPPluginReturnPromise)
++    ]
+ 
+     let defaultMatches = 5
+     let messageMissingPermission = "Missing permission"
+@@ -32,11 +51,11 @@ public class SpeechRecognition: CAPPlugin {
+     }
+ 
+     @objc func start(_ call: CAPPluginCall) {
+-        if self.audioEngine != nil {
+-            if self.audioEngine!.isRunning {
+-                call.reject(self.messageOngoing)
+-                return
+-            }
++        // Read once: stop() clears audioEngine from a background queue, so a separate
++        // nil-check and force-unwrap can race between the two statements.
++        if self.audioEngine?.isRunning == true {
++            call.reject(self.messageOngoing)
++            return
+         }
+ 
+         let status: SFSpeechRecognizerAuthorizationStatus = SFSpeechRecognizer.authorizationStatus()
+@@ -80,7 +99,11 @@ public class SpeechRecognition: CAPPlugin {
+             self.recognitionRequest = SFSpeechAudioBufferRecognitionRequest()
+             self.recognitionRequest?.shouldReportPartialResults = partialResults
+ 
+-            let inputNode: AVAudioInputNode = self.audioEngine!.inputNode
++            guard let engine = self.audioEngine else {
++                call.reject(self.messageUnknown)
++                return
++            }
++            let inputNode: AVAudioInputNode = engine.inputNode
+             let format: AVAudioFormat = inputNode.outputFormat(forBus: 0)
+ 
+             self.recognitionTask = self.speechRecognizer?.recognitionTask(with: self.recognitionRequest!, resultHandler: { (result, error) in
+@@ -104,7 +127,10 @@ public class SpeechRecognition: CAPPlugin {
+                     }
+ 
+                     if result!.isFinal {
+-                        self.audioEngine!.stop()
++                        // Optional, not forced: stop() now clears audioEngine, and endAudio()
++                        // makes this handler fire afterwards, so the engine is routinely nil
++                        // by the time a final result or cancellation arrives.
++                        self.audioEngine?.stop()
+                         self.audioEngine?.inputNode.removeTap(onBus: 0)
+                         self.notifyListeners("listeningState", data: ["status": "stopped"])
+                         self.recognitionTask = nil
+@@ -113,7 +139,9 @@ public class SpeechRecognition: CAPPlugin {
+                 }
+ 
+                 if error != nil {
+-                    self.audioEngine!.stop()
++                    // Cancelling the task from stop() delivers an error here after the
++                    // engine has been released, so this must tolerate a nil engine too.
++                    self.audioEngine?.stop()
+                     self.audioEngine?.inputNode.removeTap(onBus: 0)
+                     self.recognitionRequest = nil
+                     self.recognitionTask = nil
+@@ -141,9 +169,23 @@ public class SpeechRecognition: CAPPlugin {
+ 
+     @objc func stop(_ call: CAPPluginCall) {
+         DispatchQueue.global(qos: DispatchQoS.QoSClass.default).async {
+-            if let engine = self.audioEngine, engine.isRunning {
+-                engine.stop()
++            // Tear down unconditionally. Guarding on isRunning left a non-nil engine and an
++            // active audio session behind whenever iOS had already halted the engine (for
++            // example after the app was backgrounded), so the next start() either hit the
++            // "Ongoing speech recognition" guard or threw from AVAudioEngine.start().
++            let wasRunning = self.audioEngine?.isRunning ?? false
++            if wasRunning {
++                self.audioEngine?.stop()
+                 self.recognitionRequest?.endAudio()
++            }
++            self.audioEngine?.inputNode.removeTap(onBus: 0)
++            self.recognitionTask?.cancel()
++            self.recognitionTask = nil
++            self.recognitionRequest = nil
++            self.audioEngine = nil
++            try? AVAudioSession.sharedInstance().setActive(
++                false, options: AVAudioSession.SetActiveOptions.notifyOthersOnDeactivation)
++            if wasRunning {
+                 self.notifyListeners("listeningState", data: ["status": "stopped"])
+             }
+             call.resolve()

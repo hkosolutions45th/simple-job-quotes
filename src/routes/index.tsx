@@ -510,7 +510,10 @@ function InstaQuote() {
           toast.error("Dictation isn't supported in this browser", { description: "Type your notes below instead — everything else works the same." });
           return;
         }
-        toast.error("Couldn't hear you", { description: "Tap the mic to try again. Check microphone access if this continues." });
+        // The native message is the only way to tell a stale audio session from an
+        // unregistered plugin, and neither is visible without a Mac attached.
+        console.warn("Dictation failed", error);
+        toast.error("Couldn't hear you", { description: `Tap the mic to try again. (${error})` });
       },
     };
     const controller: DictationSession = Capacitor.isNativePlatform()

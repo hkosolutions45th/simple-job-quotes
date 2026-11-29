@@ -155,3 +155,36 @@ test("a native start completing after background is stopped before a queued rest
   assert.ok(s.calls.lastIndexOf("stop") < s.calls.lastIndexOf("start"));
   assert.equal(s.controller.active, true);
 });
+test("a stale audio engine after backgrounding is torn down and the start retried", async () => {
+  const s = setup(); let attempts = 0;
+  // The plugin rejects with this while its engine is still non-nil from a prior session.
+  s.plugin.start = async (value) => {
+    attempts++; s.calls.push("start"); s.options.push(value);
+    if (attempts === 1) throw new Error("Ongoing speech recognition");
+    return {};
+  };
+  await s.controller.start();
+  assert.equal(attempts, 2);
+  assert.deepEqual(s.errors, []);
+  assert.equal(s.controller.active, true);
+  // The retry must force the teardown the plugin's own stop() skips once idle.
+  assert.ok(s.calls.lastIndexOf("stop") < s.calls.lastIndexOf("start"));
+});
+
+test("a second failure surfaces the native message instead of retrying forever", async () => {
+  const s = setup(); let attempts = 0;
+  s.plugin.start = async () => { attempts++; throw new Error("Unknown error occured"); };
+  await s.controller.start();
+  assert.equal(attempts, 2);
+  assert.deepEqual(s.errors, ["Unknown error occured"]);
+  assert.equal(s.controller.active, false);
+});
+
+test("a denied permission is reported immediately and never retried", async () => {
+  const s = setup(); let attempts = 0;
+  s.plugin.start = async () => { attempts++; return {}; };
+  s.plugin.requestPermissions = async () => ({ speechRecognition: "denied" });
+  await s.controller.start();
+  assert.equal(attempts, 0);
+  assert.deepEqual(s.errors, ["NotAllowedError"]);
+});

@@ -82,9 +82,9 @@
 <key>NSPhotoLibraryUsageDescription</key>
 <string>Used to choose your business logo and job site photos from your library for quotes.</string>
 	<key>NSMicrophoneUsageDescription</key>
-<string>Insta Quote uses the microphone so you can dictate job notes on site instead of typing them.</string>
+<string>InstaQuote uses the microphone so you can dictate job notes and client details hands-free.</string>
 <key>NSSpeechRecognitionUsageDescription</key>
-<string>Insta Quote transcribes your dictated job notes into a priced line-item quote.</string>
+<string>InstaQuote uses speech recognition to transcribe your spoken job notes into quote line items.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 <string>This app requires local network access to connect to the development server.</string>
 <key>NSBonjourServices</key>
