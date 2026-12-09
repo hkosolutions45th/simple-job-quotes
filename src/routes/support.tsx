@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Mail } from "lucide-react";
 
 import { LegalSection } from "@/components/LegalDoc";
+import { LegalLink } from "@/components/LegalLink";
+import { PRIVACY_POLICY_URL } from "@/lib/legal-links";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 
@@ -83,7 +85,7 @@ function SupportPage() {
         <footer className="mt-12 border-t border-line pt-6">
           <nav aria-label="Support page links" className="flex flex-wrap gap-3">
             <Button asChild variant="secondary" className="min-h-11 rounded-xl bg-card px-4 font-semibold ring-1 ring-line hover:bg-sand active:translate-y-0.5">
-              <Link to="/privacy">Privacy Policy</Link>
+              <LegalLink href={PRIVACY_POLICY_URL}>Privacy Policy</LegalLink>
             </Button>
             <Button asChild variant="link" className="min-h-11 px-4 font-semibold text-ink underline">
               <Link to="/">Back to app</Link>

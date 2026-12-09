@@ -35,3 +35,4 @@
 - Auth emails redirect via `authRedirectUrl()` (instaquote://auth-callback on native iOS, web origin otherwise) and the root route consumes incoming deep links; keeps confirmation/reset links returning into the app.
 - Successful native auth callbacks refetch the user and refresh the persisted auth session before navigation; mounted account fields synchronize from refreshed user props so confirmed email changes do not revert.
 - Serve the Apple association document from the extensionless public file with matching JSON headers in Vite preview and Nitro route rules, so Apple can read the same association document in development and production.
+- Use shared legal URL constants and LegalLink for external policy/EULA links; lazy-load Capacitor Browser on native and retain safe new-tab anchors on web to avoid local-shell navigation.

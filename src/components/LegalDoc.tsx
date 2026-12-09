@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { LegalLink } from "@/components/LegalLink";
+import { PRIVACY_POLICY_URL } from "@/lib/legal-links";
 
 type LegalPageProps = {
   title: string;
@@ -48,12 +50,15 @@ export function LegalPage({
 
         <footer className="mt-12 border-t border-line pt-6">
           <nav aria-label="Related documents" className="flex flex-wrap gap-3">
-            <Link
-              to={relatedTo}
-              className="min-h-11 rounded-xl bg-card px-4 text-sm font-semibold ring-1 ring-line active:translate-y-0.5 inline-flex items-center"
-            >
-              {relatedLabel}
-            </Link>
+            {relatedTo === "/privacy" ? (
+              <LegalLink href={PRIVACY_POLICY_URL} className="min-h-11 rounded-xl bg-card px-4 text-sm font-semibold ring-1 ring-line active:translate-y-0.5 inline-flex items-center">
+                {relatedLabel}
+              </LegalLink>
+            ) : (
+              <Link to={relatedTo} className="min-h-11 rounded-xl bg-card px-4 text-sm font-semibold ring-1 ring-line active:translate-y-0.5 inline-flex items-center">
+                {relatedLabel}
+              </Link>
+            )}
             <Link
               to="/"
               search={{ settings: 1 }}

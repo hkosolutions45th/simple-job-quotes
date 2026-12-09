@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { writeDeviceText } from "@/lib/device-storage";
 import { cn } from "@/lib/utils";
+import { LegalLink } from "@/components/LegalLink";
+import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from "@/lib/legal-links";
 
 export const TRADES = [
   { id: "painter", label: "Painting", icon: Paintbrush },
@@ -275,13 +277,13 @@ export function OnboardingFlow({
               </p>
               <p className="mt-2 text-center text-xs text-muted-foreground">
                 By continuing you agree to our{" "}
-                <a href="https://hkosolutions.ca/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-clay underline underline-offset-2">
+                <LegalLink href={TERMS_OF_USE_URL} className="font-semibold text-clay underline underline-offset-2">
                   Terms of Use (EULA)
-                </a>{" "}
+                </LegalLink>{" "}
                 and{" "}
-                <a href="https://hkosolutions.ca/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-clay underline underline-offset-2">
+                <LegalLink href={PRIVACY_POLICY_URL} className="font-semibold text-clay underline underline-offset-2">
                   Privacy Policy
-                </a>
+                </LegalLink>
                 .
               </p>
               {onSignIn && (

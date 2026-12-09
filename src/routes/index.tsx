@@ -23,6 +23,8 @@ import { numericDraftValue } from "@/lib/numeric-input";
 import { OnboardingFlow, TRADES } from "@/components/OnboardingFlow";
 import { supabase } from "@/integrations/supabase/client";
 import { AccountProfileSection } from "@/components/AccountProfileSection";
+import { LegalLink } from "@/components/LegalLink";
+import { PRIVACY_POLICY_URL } from "@/lib/legal-links";
 import { useAuth } from "@/hooks/useAuth";
 import { useAccountAccess } from "@/hooks/useAccountAccess";
 import { DictationController, NativeDictationController, type DictationSession, type SpeechCapture } from "@/lib/dictation";
@@ -2273,9 +2275,9 @@ function InstaQuote() {
           </DialogHeader>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-4">
             <span className="label-mono">Legal</span>
-            <Link to="/privacy" className="text-sm font-semibold underline underline-offset-4">
+            <LegalLink href={PRIVACY_POLICY_URL} className="text-sm font-semibold underline underline-offset-4">
               Privacy Policy
-            </Link>
+            </LegalLink>
             <Link to="/terms" className="text-sm font-semibold underline underline-offset-4">
               Terms of Service
             </Link>
